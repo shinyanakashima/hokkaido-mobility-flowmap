@@ -1,12 +1,15 @@
 'use client';
 
 import type { FlowDirection, LocationDatum } from '@/types/flow';
+import { DATASETS } from '@/data/datasets';
 import { BASEMAPS } from './basemaps';
 
 interface Props {
   /** モバイル表示でのパネル開閉状態(PCでは常時表示) */
   open: boolean;
   onClose: () => void;
+  datasetId: string;
+  onDatasetChange: (id: string) => void;
   locations: LocationDatum[];
   years: string[];
   maxCount: number;
@@ -42,6 +45,7 @@ const TOP_N_OPTIONS = [10, 20, 50, 100];
 export default function ControlPanel(props: Props) {
   const {
     open,
+    datasetId,
     locations,
     years,
     maxCount,
@@ -74,6 +78,21 @@ export default function ControlPanel(props: Props) {
         >
           ×
         </button>
+      </div>
+
+      <div className="panel-section">
+        <label htmlFor="dataset-select">データセット</label>
+        <select
+          id="dataset-select"
+          value={datasetId}
+          onChange={(e) => props.onDatasetChange(e.target.value)}
+        >
+          {DATASETS.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="panel-section">
@@ -250,7 +269,11 @@ export default function ControlPanel(props: Props) {
           (Apache-2.0) を使用しています。
         </div>
         <div>本デモは FlowmapBlue の公式プロジェクトではありません。</div>
-        <div>人流データは技術検証用のサンプルデータです。</div>
+        <div>
+          {DATASETS.find((d) => d.id === datasetId)?.isSample
+            ? '人流データは技術検証用のサンプルデータです。'
+            : '人流データの出典は地図上部の注記のとおりです。'}
+        </div>
       </div>
     </aside>
   );

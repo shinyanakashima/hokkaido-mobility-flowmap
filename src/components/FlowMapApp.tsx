@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StaticCsvDataSource } from '@/data/dataSource';
+import { DEFAULT_DATASET_ID, datasetBaseDir, getDataset } from '@/data/datasets';
 import type {
   FlowDatum,
   FlowDirection,
@@ -25,6 +26,7 @@ export default function FlowMapApp() {
   const [loaded, setLoaded] = useState(false);
 
   // 操作パネルの状態
+  const [datasetId, setDatasetId] = useState(DEFAULT_DATASET_ID);
   const [year, setYear] = useState('');
   const [minCount, setMinCount] = useState(0);
   const [topN, setTopN] = useState<number | null>(null);
@@ -38,11 +40,16 @@ export default function FlowMapApp() {
   // モバイル表示でのパネル開閉(PCでは常時表示)
   const [panelOpen, setPanelOpen] = useState(false);
 
+  const dataset = getDataset(datasetId);
+
   useEffect(() => {
     // データソースはここで生成する。CSV以外(API等)へ切り替える場合は
     // FlowDataSource の別実装に差し替える
-    const source = new StaticCsvDataSource();
+    const source = new StaticCsvDataSource(datasetBaseDir(getDataset(datasetId)));
     let cancelled = false;
+    setLoaded(false);
+    setLoadError(null);
+    setSelectedId(null);
 
     (async () => {
       try {
@@ -101,7 +108,7 @@ export default function FlowMapApp() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [datasetId]);
 
   const years = useMemo(
     () => Array.from(new Set(flows.map((f) => f.time))).sort(),
@@ -128,6 +135,15 @@ export default function FlowMapApp() {
     () => stayMesh.filter((m) => m.time === year),
     [stayMesh, year],
   );
+
+  // データセット切替時にフィルタを初期化する
+  const handleDatasetChange = useCallback((id: string) => {
+    setDatasetId(id);
+    setMinCount(0);
+    setTopN(null);
+    setDirection('both');
+    setSelectedId(null);
+  }, []);
 
   const handleReset = useCallback(() => {
     setYear(years[years.length - 1] ?? '');
@@ -160,8 +176,8 @@ export default function FlowMapApp() {
             onSelectLocation={setSelectedId}
           />
         )}
-        <div className="sample-banner">
-          本デモで使用している人流データは、技術検証用のサンプルデータです。
+        <div className={dataset.isSample ? 'sample-banner' : 'source-banner'}>
+          {dataset.notice}
         </div>
         {loadError && (
           <div className="load-error">
@@ -195,6 +211,8 @@ export default function FlowMapApp() {
       <ControlPanel
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
+        datasetId={datasetId}
+        onDatasetChange={handleDatasetChange}
         locations={locations}
         years={years}
         maxCount={maxCount}
