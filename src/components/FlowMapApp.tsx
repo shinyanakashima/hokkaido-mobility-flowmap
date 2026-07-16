@@ -1,0 +1,183 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { StaticCsvDataSource } from '@/data/dataSource';
+import type { FlowDatum, FlowDirection, LocationDatum, StayDatum } from '@/types/flow';
+import { filterFlows } from '@/utils/filterFlows';
+import ControlPanel from './ControlPanel';
+import FlowMapView from './FlowMapView';
+
+/** アプリ全体の状態(データ読込・フィルタ)を持つコンテナ */
+export default function FlowMapApp() {
+  const [locations, setLocations] = useState<LocationDatum[]>([]);
+  const [flows, setFlows] = useState<FlowDatum[]>([]);
+  const [stays, setStays] = useState<StayDatum[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  // 操作パネルの状態
+  const [year, setYear] = useState('');
+  const [minCount, setMinCount] = useState(0);
+  const [topN, setTopN] = useState<number | null>(null);
+  const [direction, setDirection] = useState<FlowDirection>('both');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showFlows, setShowFlows] = useState(true);
+  const [showStays, setShowStays] = useState(false);
+  const [animationEnabled, setAnimationEnabled] = useState(false);
+
+  useEffect(() => {
+    // データソースはここで生成する。CSV以外(API等)へ切り替える場合は
+    // FlowDataSource の別実装に差し替える
+    const source = new StaticCsvDataSource();
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const [loc, flo, sta] = await Promise.all([
+          source.loadLocations(),
+          source.loadFlows(),
+          source.loadStays(),
+        ]);
+        if (cancelled) return;
+
+        // 地点マスタに存在しないIDを参照する行を除外する
+        const ids = new Set(loc.rows.map((l) => l.id));
+        const refWarnings: string[] = [];
+        const validFlows = flo.rows.filter((f) => {
+          if (!ids.has(f.origin) || !ids.has(f.dest)) {
+            refWarnings.push(
+              `flows.csv: 地点マスタに無いID (${f.origin}→${f.dest}) のため除外しました`,
+            );
+            return false;
+          }
+          return true;
+        });
+        const validStays = sta.rows.filter((s) => {
+          if (!ids.has(s.id)) {
+            refWarnings.push(`stays.csv: 地点マスタに無いID (${s.id}) のため除外しました`);
+            return false;
+          }
+          return true;
+        });
+
+        setLocations(loc.rows);
+        setFlows(validFlows);
+        setStays(validStays);
+        setWarnings([...loc.warnings, ...flo.warnings, ...sta.warnings, ...refWarnings]);
+
+        // 対象年の初期値はデータに含まれる最新の年
+        const yearList = Array.from(new Set(validFlows.map((f) => f.time))).sort();
+        setYear(yearList[yearList.length - 1] ?? '');
+        setLoaded(true);
+      } catch (e) {
+        if (!cancelled) {
+          setLoadError(e instanceof Error ? e.message : 'データの読み込みに失敗しました');
+          setLoaded(true);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const years = useMemo(
+    () => Array.from(new Set(flows.map((f) => f.time))).sort(),
+    [flows],
+  );
+
+  // 下限値スライダーの上限として、対象年の最大流動人数を使う
+  const maxCount = useMemo(() => {
+    const counts = flows.filter((f) => f.time === year).map((f) => f.count);
+    return counts.length > 0 ? Math.max(...counts) : 0;
+  }, [flows, year]);
+
+  const visibleFlows = useMemo(
+    () => filterFlows(flows, { year, minCount, topN, direction, selectedId }),
+    [flows, year, minCount, topN, direction, selectedId],
+  );
+
+  const visibleStays = useMemo(
+    () => stays.filter((s) => s.time === year),
+    [stays, year],
+  );
+
+  const handleReset = useCallback(() => {
+    setYear(years[years.length - 1] ?? '');
+    setMinCount(0);
+    setTopN(null);
+    setDirection('both');
+    setSelectedId(null);
+    setShowFlows(true);
+    setShowStays(false);
+    setAnimationEnabled(false);
+  }, [years]);
+
+  return (
+    <div className="app">
+      <div className="map-area">
+        {loaded && !loadError && (
+          <FlowMapView
+            locations={locations}
+            flows={visibleFlows}
+            stays={visibleStays}
+            showFlows={showFlows}
+            showStays={showStays}
+            animationEnabled={animationEnabled}
+            selectedId={selectedId}
+            onSelectLocation={setSelectedId}
+          />
+        )}
+        <div className="sample-banner">
+          本デモで使用している人流データは、技術検証用のサンプルデータです。
+        </div>
+        {loadError && (
+          <div className="load-error">
+            <strong>データを読み込めませんでした</strong>
+            <div>{loadError}</div>
+          </div>
+        )}
+        {loaded && !loadError && showFlows && visibleFlows.length === 0 && (
+          <div className="empty-notice">条件に一致するフローがありません</div>
+        )}
+        {warnings.length > 0 && (
+          <details className="data-warnings">
+            <summary>データ読込の警告 ({warnings.length}件)</summary>
+            <ul>
+              {warnings.slice(0, 20).map((w, i) => (
+                <li key={i}>{w}</li>
+              ))}
+              {warnings.length > 20 && <li>ほか {warnings.length - 20} 件</li>}
+            </ul>
+          </details>
+        )}
+      </div>
+      <ControlPanel
+        locations={locations}
+        years={years}
+        maxCount={maxCount}
+        visibleFlowCount={visibleFlows.length}
+        staysAvailable={stays.length > 0}
+        year={year}
+        minCount={minCount}
+        topN={topN}
+        direction={direction}
+        selectedId={selectedId}
+        showFlows={showFlows}
+        showStays={showStays}
+        animationEnabled={animationEnabled}
+        onYearChange={setYear}
+        onMinCountChange={setMinCount}
+        onTopNChange={setTopN}
+        onDirectionChange={setDirection}
+        onSelectLocation={setSelectedId}
+        onShowFlowsChange={setShowFlows}
+        onShowStaysChange={setShowStays}
+        onAnimationChange={setAnimationEnabled}
+        onReset={handleReset}
+      />
+    </div>
+  );
+}
