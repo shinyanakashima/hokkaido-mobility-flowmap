@@ -1,6 +1,7 @@
 'use client';
 
 import type { FlowDirection, LocationDatum } from '@/types/flow';
+import { BASEMAPS } from './basemaps';
 
 interface Props {
   /** モバイル表示でのパネル開閉状態(PCでは常時表示) */
@@ -19,6 +20,8 @@ interface Props {
   showFlows: boolean;
   showStays: boolean;
   animationEnabled: boolean;
+  basemapId: string;
+  onBasemapChange: (id: string) => void;
   onYearChange: (year: string) => void;
   onMinCountChange: (min: number) => void;
   onTopNChange: (topN: number | null) => void;
@@ -49,6 +52,7 @@ export default function ControlPanel(props: Props) {
     showFlows,
     showStays,
     animationEnabled,
+    basemapId,
   } = props;
 
   const sortedLocations = [...locations].sort((a, b) => a.id.localeCompare(b.id));
@@ -155,6 +159,21 @@ export default function ControlPanel(props: Props) {
           ))}
         </select>
         <span className="hint">地図上の地点クリックでも選択できます</span>
+      </div>
+
+      <div className="panel-section">
+        <label htmlFor="basemap-select">背景地図</label>
+        <select
+          id="basemap-select"
+          value={basemapId}
+          onChange={(e) => props.onBasemapChange(e.target.value)}
+        >
+          {BASEMAPS.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="panel-section">

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StaticCsvDataSource } from '@/data/dataSource';
 import type { FlowDatum, FlowDirection, LocationDatum, StayDatum } from '@/types/flow';
 import { filterFlows } from '@/utils/filterFlows';
+import { DEFAULT_BASEMAP_ID } from './basemaps';
 import ControlPanel from './ControlPanel';
 import FlowMapView from './FlowMapView';
 
@@ -25,6 +26,7 @@ export default function FlowMapApp() {
   const [showFlows, setShowFlows] = useState(true);
   const [showStays, setShowStays] = useState(false);
   const [animationEnabled, setAnimationEnabled] = useState(false);
+  const [basemapId, setBasemapId] = useState(DEFAULT_BASEMAP_ID);
   // モバイル表示でのパネル開閉(PCでは常時表示)
   const [panelOpen, setPanelOpen] = useState(false);
 
@@ -115,6 +117,7 @@ export default function FlowMapApp() {
     setShowFlows(true);
     setShowStays(false);
     setAnimationEnabled(false);
+    setBasemapId(DEFAULT_BASEMAP_ID);
   }, [years]);
 
   return (
@@ -128,6 +131,7 @@ export default function FlowMapApp() {
             showFlows={showFlows}
             showStays={showStays}
             animationEnabled={animationEnabled}
+            basemapId={basemapId}
             selectedId={selectedId}
             onSelectLocation={setSelectedId}
           />
@@ -180,6 +184,8 @@ export default function FlowMapApp() {
         showFlows={showFlows}
         showStays={showStays}
         animationEnabled={animationEnabled}
+        basemapId={basemapId}
+        onBasemapChange={setBasemapId}
         onYearChange={setYear}
         onMinCountChange={setMinCount}
         onTopNChange={setTopN}

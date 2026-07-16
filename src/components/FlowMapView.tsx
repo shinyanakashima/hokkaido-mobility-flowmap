@@ -6,12 +6,10 @@ import type { Layer, MapViewState, PickingInfo } from '@deck.gl/core';
 import { ScatterplotLayer } from '@deck.gl/layers';
 import { FlowmapLayer, PickingType } from '@flowmap.gl/layers';
 import type { FlowmapLayerPickingInfo } from '@flowmap.gl/layers';
-import { Map as MapGL } from 'react-map-gl/mapbox';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import { Map as MapGL } from 'react-map-gl/maplibre';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import type { FlowDatum, LocationDatum, StayDatum } from '@/types/flow';
-
-const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MapboxAccessToken;
-const MAP_STYLE = 'mapbox://styles/mapbox/light-v11';
+import { getBasemap } from './basemaps';
 
 // 北海道全域が収まる初期ビュー
 const INITIAL_VIEW_STATE: MapViewState = {
@@ -40,6 +38,7 @@ interface Props {
   showFlows: boolean;
   showStays: boolean;
   animationEnabled: boolean;
+  basemapId: string;
   selectedId: string | null;
   onSelectLocation: (id: string | null) => void;
 }
@@ -53,11 +52,15 @@ export default function FlowMapView(props: Props) {
     showFlows,
     showStays,
     animationEnabled,
+    basemapId,
     selectedId,
     onSelectLocation,
   } = props;
 
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const [mapError, setMapError] = useState(false);
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const basemap = getBasemap(basemapId);
 
   const locationById = useMemo(
     () => new Map(locations.map((l) => [l.id, l])),
@@ -119,7 +122,8 @@ export default function FlowMapView(props: Props) {
           id: 'flowmap',
           data: { locations, flows },
           pickable: true,
-          darkMode: false,
+          // 衛星写真は暗い背景のためダーク配色に切り替える
+          darkMode: basemap.id === 'photo',
           colorScheme: 'Teal',
           clusteringEnabled: false,
           locationTotalsEnabled: true,
@@ -197,6 +201,7 @@ export default function FlowMapView(props: Props) {
     showFlows,
     showStays,
     animationEnabled,
+    basemap.id,
     selectedId,
     locationById,
     onSelectLocation,
@@ -216,14 +221,17 @@ export default function FlowMapView(props: Props) {
         }}
         style={{ position: 'absolute', inset: '0' }}
       >
-        {MAPBOX_TOKEN ? (
-          <MapGL mapboxAccessToken={MAPBOX_TOKEN} mapStyle={MAP_STYLE} reuseMaps />
-        ) : null}
+        <MapGL
+          mapStyle={basemap.style}
+          reuseMaps
+          // タイル取得失敗時もフロー描画は継続する(初回読込前のみ通知)
+          onLoad={() => setMapLoaded(true)}
+          onError={() => setMapError(true)}
+        />
       </DeckGL>
-      {!MAPBOX_TOKEN && (
+      {mapError && !mapLoaded && (
         <div className="no-token-notice">
-          Mapboxトークンが未設定のため背景地図を表示していません(.env の
-          NEXT_PUBLIC_MapboxAccessToken を設定してください)
+          背景地図の読み込みに失敗しました(フロー表示は動作します)
         </div>
       )}
       {tooltip && (

@@ -42,12 +42,14 @@ Attribution として画面内と README に「Powered by FlowmapBlue」を明�
 | フレームワーク | Next.js 15(App Router, `output: 'export'` で静的書き出し) |
 | 言語 | TypeScript |
 | 描画 | deck.gl 9.3 + @flowmap.gl/layers 9.4 |
-| ベースマップ | Mapbox GL JS 3 + react-map-gl 8(トークンは `NEXT_PUBLIC_MapboxAccessToken`) |
+| ベースマップ | MapLibre GL JS + react-map-gl 8(地理院タイル: 淡色・標準・衛星写真。APIキー不要) |
 | CSV パース | d3-dsv |
 | デプロイ | GitHub Pages(GitHub Actions で静的書き出しを配信) |
 
-Mapbox トークン未設定時は地図タイルなしで警告を表示しつつ、フロー描画だけは
-動作させる(デモが完全に沈黙しないようにする)。
+当初は Mapbox GL(トークンを `NEXT_PUBLIC_MapboxAccessToken` で管理)で
+構築したが、デプロイ時のトークン管理を不要にするため MapLibre GL +
+地理院タイル(淡色地図・標準地図・全国最新写真シームレス)へ切り替えた。
+タイル取得に失敗した場合も警告表示のみで、フロー描画は継続する。
 
 ## 4. ディレクトリ構成
 
@@ -101,8 +103,7 @@ src/
 
 - GitHub Actions で `next build`(静的書き出し)→ GitHub Pages へ配信
 - `NEXT_PUBLIC_BASE_PATH` でリポジトリ名のサブパスに対応
-- Mapbox トークンはリポジトリの Actions Secret(`NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN`)
-  から注入する。トークンを Git にコミットしない
+- MapLibre + OpenFreeMap 構成のため Secret や APIキーの設定は不要
 
 ## 8. 将来の実データ移行
 

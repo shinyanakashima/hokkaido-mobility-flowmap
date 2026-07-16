@@ -28,9 +28,6 @@ jobs:
         env:
           # プロジェクトページ配信のためリポジトリ名をサブパスにする
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
-          # リポジトリの Settings > Secrets and variables > Actions に登録する
-          # (どちらの名前で登録されていても拾えるようにしておく)
-          NEXT_PUBLIC_MapboxAccessToken: ${{ secrets.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN || secrets.NEXT_PUBLIC_MAPBOXACCESSTOKEN }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

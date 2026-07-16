@@ -16,8 +16,6 @@
 
 ![スクリーンショット](docs/screenshot.png)
 
-※ Mapbox トークンを設定すると背景地図が表示されます。
-
 ## 主な機能
 
 - 北海道全域を初期表示し、市町村間のフローを人数に応じた太さの線で表示
@@ -26,13 +24,14 @@
 - 市町村名・流動人数のツールチップ表示
 - 対象年の切替(サンプルは 2025 / 2026 の2年分)
 - 滞留(滞在人口)レイヤーの重ね合わせ表示
+- 背景地図の切替(淡色地図・標準地図・衛星/航空写真)
 - CSV読込エラー・不正行の警告を画面に表示
 
 ## 使用技術
 
 - TypeScript / React / Next.js(静的書き出し)
 - [deck.gl](https://deck.gl/) + [flowmap.gl](https://github.com/FlowmapBlue/flowmap.gl)(FlowmapLayer)
-- Mapbox GL JS + react-map-gl
+- MapLibre GL JS + react-map-gl(背景地図は[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)。APIキー不要)
 - d3-dsv(CSVパース)
 
 実装方針の詳細は [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) を参照してください。
@@ -43,32 +42,21 @@
 git clone https://github.com/shinyanakashima/hokkaido-mobility-flowmap.git
 cd hokkaido-mobility-flowmap
 yarn install
-cp .env.example .env
 yarn dev
 ```
 
-http://localhost:3000 を PC ブラウザで開いてください。
+http://localhost:3000 をブラウザで開いてください(PC推奨。スマホ表示にも
+対応しています)。
 
-### Mapbox トークンの設定
-
-背景地図の表示には [Mapbox](https://www.mapbox.com/) のアクセストークンが
-必要です。取得したトークンを `.env` に設定します。
-
-```env
-NEXT_PUBLIC_MapboxAccessToken=pk.xxxxx...
-```
-
-トークンが未設定でもフロー描画自体は動作します(背景地図なしの旨を画面に
-表示します)。`.env` は Git にコミットしないでください(`.gitignore` 済み)。
+背景地図は MapLibre GL + 地理院タイル(淡色地図・標準地図・
+衛星/航空写真シームレス)を使用しており、**APIキーやアクセストークンの
+設定は不要**です。背景地図は操作パネルから切り替えられます。
 
 ## GitHub Pages へのデプロイ
 
 `main` ブランチへの push で `.github/workflows/deploy.yml` がビルドと
-デプロイを行います。利用するには次の2つを設定してください。
-
-1. リポジトリの Settings > Pages で Source を「GitHub Actions」にする
-2. Settings > Secrets and variables > Actions に Secret
-   `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` として Mapbox トークンを登録する
+デプロイを行います。リポジトリの Settings > Pages で Source を
+「GitHub Actions」にしてください。Secret の設定は不要です。
 
 ## データ形式
 
@@ -143,4 +131,7 @@ yarn generate-data
 - FlowmapBlue 本体アプリ(FlowmapBlue/FlowmapBlue)は CC BY-NC 4.0 で
   公開されていますが、本リポジトリはそのコードを含みません
 - 本リポジトリは FlowmapBlue の公式プロジェクトではありません
-- 背景地図の利用には Mapbox の利用規約が適用されます
+- 背景地図は国土地理院の[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)
+  を使用しています(出典表記は地図右下に表示されます。利用にあたっては
+  [国土地理院コンテンツ利用規約](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html)
+  が適用されます)
