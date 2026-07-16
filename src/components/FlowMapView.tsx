@@ -131,10 +131,10 @@ export default function FlowMapView(props: Props) {
           id: 'stay-mesh',
           data: meshCells,
           getPolygon: (d) => d.polygon,
-          // 滞在人口の平方根で塗りの濃さを変える(ピークに引っ張られすぎない)
+          // 滞在人口は裾の広い分布のため対数スケールで塗りの濃さを変える
           getFillColor: (d) => {
-            const t = Math.sqrt(d.count / meshMaxCount);
-            return [255, 94, 32, Math.round(20 + 160 * t)];
+            const t = Math.log10(1 + d.count) / Math.log10(1 + meshMaxCount);
+            return [255, 94, 32, Math.round(25 + 195 * t)];
           },
           // ズーム時にセル境界が分かるよう薄い枠線を付ける
           stroked: true,

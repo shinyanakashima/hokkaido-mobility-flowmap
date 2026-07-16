@@ -93,9 +93,17 @@ export default function FlowMapApp() {
           ...refWarnings,
         ]);
 
-        // 対象年の初期値はデータに含まれる最新の年
-        const yearList = Array.from(new Set(validFlows.map((f) => f.time))).sort();
-        setYear(yearList[yearList.length - 1] ?? '');
+        // 対象年の初期値は「フローが存在する最新の年」。フローが無い年しか
+        // ないデータでは全データの最新年にフォールバックする
+        const flowYears = Array.from(new Set(validFlows.map((f) => f.time))).sort();
+        const allYears = Array.from(
+          new Set([
+            ...flowYears,
+            ...validStays.map((s) => s.time),
+            ...mesh.rows.map((m) => m.time),
+          ]),
+        ).sort();
+        setYear(flowYears[flowYears.length - 1] ?? allYears[allYears.length - 1] ?? '');
         setLoaded(true);
       } catch (e) {
         if (!cancelled) {
@@ -110,10 +118,23 @@ export default function FlowMapApp() {
     };
   }, [datasetId]);
 
+  // 対象年の選択肢はフロー・滞留・滞留メッシュに含まれる年の和集合
   const years = useMemo(
-    () => Array.from(new Set(flows.map((f) => f.time))).sort(),
-    [flows],
+    () =>
+      Array.from(
+        new Set([
+          ...flows.map((f) => f.time),
+          ...stays.map((s) => s.time),
+          ...stayMesh.map((m) => m.time),
+        ]),
+      ).sort(),
+    [flows, stays, stayMesh],
   );
+
+  const defaultYear = useMemo(() => {
+    const flowYears = Array.from(new Set(flows.map((f) => f.time))).sort();
+    return flowYears[flowYears.length - 1] ?? years[years.length - 1] ?? '';
+  }, [flows, years]);
 
   // 下限値スライダーの上限として、対象年の最大流動人数を使う
   const maxCount = useMemo(() => {
@@ -146,7 +167,7 @@ export default function FlowMapApp() {
   }, []);
 
   const handleReset = useCallback(() => {
-    setYear(years[years.length - 1] ?? '');
+    setYear(defaultYear);
     setMinCount(0);
     setTopN(null);
     setDirection('both');
@@ -156,7 +177,7 @@ export default function FlowMapApp() {
     setShowStayMesh(false);
     setAnimationEnabled(false);
     setBasemapId(DEFAULT_BASEMAP_ID);
-  }, [years]);
+  }, [defaultYear]);
 
   return (
     <div className="app">
