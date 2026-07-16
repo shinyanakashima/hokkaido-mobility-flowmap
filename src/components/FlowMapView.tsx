@@ -3,12 +3,13 @@
 import { useMemo, useState } from 'react';
 import DeckGL from '@deck.gl/react';
 import type { Layer, MapViewState, PickingInfo } from '@deck.gl/core';
-import { ScatterplotLayer } from '@deck.gl/layers';
+import { PolygonLayer, ScatterplotLayer } from '@deck.gl/layers';
 import { FlowmapLayer, PickingType } from '@flowmap.gl/layers';
 import type { FlowmapLayerPickingInfo } from '@flowmap.gl/layers';
 import { Map as MapGL } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { FlowDatum, LocationDatum, StayDatum } from '@/types/flow';
+import type { FlowDatum, LocationDatum, StayDatum, StayMeshDatum } from '@/types/flow';
+import { meshToBounds } from '@/utils/meshCode';
 import { getBasemap } from './basemaps';
 
 // 北海道全域が収まる初期ビュー
@@ -26,17 +27,26 @@ interface StayPoint extends StayDatum {
   lon: number;
 }
 
+interface MeshCell {
+  meshcode: string;
+  count: number;
+  polygon: [number, number][];
+}
+
 type TooltipState =
   | { kind: 'location'; x: number; y: number; name: string; incoming: number; outgoing: number }
   | { kind: 'flow'; x: number; y: number; originName: string; destName: string; count: number }
-  | { kind: 'stay'; x: number; y: number; name: string; count: number };
+  | { kind: 'stay'; x: number; y: number; name: string; count: number }
+  | { kind: 'mesh'; x: number; y: number; meshcode: string; count: number };
 
 interface Props {
   locations: LocationDatum[];
   flows: FlowDatum[];
   stays: StayDatum[];
+  stayMesh: StayMeshDatum[];
   showFlows: boolean;
   showStays: boolean;
+  showStayMesh: boolean;
   animationEnabled: boolean;
   basemapId: string;
   selectedId: string | null;
@@ -49,8 +59,10 @@ export default function FlowMapView(props: Props) {
     locations,
     flows,
     stays,
+    stayMesh,
     showFlows,
     showStays,
+    showStayMesh,
     animationEnabled,
     basemapId,
     selectedId,
@@ -83,8 +95,68 @@ export default function FlowMapView(props: Props) {
     return max > 0 ? 36000 / Math.sqrt(max) : 1;
   }, [stayPoints]);
 
+  // メッシュコードを矩形ポリゴンに変換する(不正コードは読込時に除外済み)
+  const meshCells = useMemo<MeshCell[]>(
+    () =>
+      stayMesh.flatMap((m) => {
+        const b = meshToBounds(m.meshcode);
+        if (!b) return [];
+        return [
+          {
+            meshcode: m.meshcode,
+            count: m.count,
+            polygon: [
+              [b.west, b.south],
+              [b.east, b.south],
+              [b.east, b.north],
+              [b.west, b.north],
+            ] as [number, number][],
+          },
+        ];
+      }),
+    [stayMesh],
+  );
+
+  const meshMaxCount = useMemo(
+    () => Math.max(0, ...meshCells.map((m) => m.count)),
+    [meshCells],
+  );
+
   const layers = useMemo(() => {
     const result: Layer[] = [];
+
+    if (showStayMesh && meshCells.length > 0 && meshMaxCount > 0) {
+      result.push(
+        new PolygonLayer<MeshCell>({
+          id: 'stay-mesh',
+          data: meshCells,
+          getPolygon: (d) => d.polygon,
+          // 滞在人口の平方根で塗りの濃さを変える(ピークに引っ張られすぎない)
+          getFillColor: (d) => {
+            const t = Math.sqrt(d.count / meshMaxCount);
+            return [255, 94, 32, Math.round(20 + 160 * t)];
+          },
+          // ズーム時にセル境界が分かるよう薄い枠線を付ける
+          stroked: true,
+          getLineColor: [255, 255, 255, 90],
+          lineWidthMinPixels: 0.5,
+          pickable: true,
+          onHover: (info: PickingInfo<MeshCell>) => {
+            if (info.object) {
+              setTooltip({
+                kind: 'mesh',
+                x: info.x,
+                y: info.y,
+                meshcode: info.object.meshcode,
+                count: info.object.count,
+              });
+            } else {
+              setTooltip(null);
+            }
+          },
+        }),
+      );
+    }
 
     if (showStays && stayPoints.length > 0) {
       result.push(
@@ -198,8 +270,11 @@ export default function FlowMapView(props: Props) {
     flows,
     stayPoints,
     stayRadiusScale,
+    meshCells,
+    meshMaxCount,
     showFlows,
     showStays,
+    showStayMesh,
     animationEnabled,
     basemap.id,
     selectedId,
@@ -254,6 +329,12 @@ export default function FlowMapView(props: Props) {
           {tooltip.kind === 'stay' && (
             <>
               <div className="tooltip-title">{tooltip.name}</div>
+              <div>滞留人数: {tooltip.count.toLocaleString()}人</div>
+            </>
+          )}
+          {tooltip.kind === 'mesh' && (
+            <>
+              <div className="tooltip-title">メッシュ {tooltip.meshcode}</div>
               <div>滞留人数: {tooltip.count.toLocaleString()}人</div>
             </>
           )}

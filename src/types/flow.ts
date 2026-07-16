@@ -21,6 +21,13 @@ export interface StayDatum {
   time: string;
 }
 
+/** 滞留メッシュ(地域メッシュ別の滞在人口)。meshcode は JIS X 0410 */
+export interface StayMeshDatum {
+  meshcode: string;
+  count: number;
+  time: string;
+}
+
 /** フローの表示方向(選択中の市町村に対する流入・流出・両方) */
 export type FlowDirection = 'both' | 'in' | 'out';
 

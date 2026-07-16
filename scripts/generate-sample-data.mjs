@@ -1,6 +1,7 @@
-// 架空のODフロー・滞留(サンプルデータ)を生成するスクリプト。
+// 架空のODフロー・滞留・滞留メッシュ(サンプルデータ)を生成するスクリプト。
 // 実データではないことを担保するため、人口と距離から機械的に算出した
-// 決定的な値を使う(乱数なし)。出力先: public/data/flows.csv, stays.csv
+// 決定的な値を使う(乱数なし)。
+// 出力先: public/data/flows.csv, stays.csv, stay_mesh.csv
 //
 // 使い方: node scripts/generate-sample-data.mjs
 
@@ -81,3 +82,45 @@ for (const year of YEARS) {
 const staysPath = join(here, '..', 'public', 'data', 'stays.csv');
 writeFileSync(staysPath, stayRows.map((r) => r.join(',')).join('\n') + '\n');
 console.log(`${staysPath} に ${stayRows.length - 1} 行を書き出しました`);
+
+// 滞留メッシュ(1km・3次メッシュ)のサンプル。
+// 各都市の中心から距離減衰する架空の滞在人口を市街地規模ぶんだけ並べる
+function latLonToMesh1km(lat, lon) {
+  const lat1 = Math.floor(lat * 1.5);
+  const lon1 = Math.floor(lon) - 100;
+  const latMin = lat * 60 - lat1 * 40;
+  const lonMin = (lon - Math.floor(lon)) * 60;
+  const lat2 = Math.floor(latMin / 5);
+  const lon2 = Math.floor(lonMin / 7.5);
+  const lat3 = Math.floor((latMin - lat2 * 5) / 0.5);
+  const lon3 = Math.floor((lonMin - lon2 * 7.5) / 0.75);
+  return `${lat1}${String(lon1).padStart(2, '0')}${lat2}${lon2}${lat3}${lon3}`;
+}
+
+const MESH_LAT = 0.5 / 60; // 3次メッシュの緯度幅
+const MESH_LON = 0.75 / 60;
+const meshRows = [['meshcode', 'count', 'time']];
+
+for (const year of YEARS) {
+  const yearFactor = year === '2025' ? 0.96 : 1.0;
+  for (const c of CITIES) {
+    // 市街地の広がり(人口が多いほど広い): 半径をメッシュ数で決める
+    const radius = Math.max(3, Math.round(2.2 * Math.log10(c.pop) ** 2));
+    const sigma = radius / 2.2;
+    const peak = c.pop * 28 * yearFactor; // 中心メッシュの滞在人口(架空)
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        const dist2 = dx * dx + dy * dy;
+        if (dist2 > radius * radius) continue;
+        const count = Math.round(peak * Math.exp(-dist2 / (2 * sigma * sigma)));
+        if (count < 50) continue;
+        const code = latLonToMesh1km(c.lat + dy * MESH_LAT, c.lon + dx * MESH_LON);
+        meshRows.push([code, String(count), year]);
+      }
+    }
+  }
+}
+
+const meshPath = join(here, '..', 'public', 'data', 'stay_mesh.csv');
+writeFileSync(meshPath, meshRows.map((r) => r.join(',')).join('\n') + '\n');
+console.log(`${meshPath} に ${meshRows.length - 1} 行を書き出しました`);

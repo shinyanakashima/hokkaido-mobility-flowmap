@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StaticCsvDataSource } from '@/data/dataSource';
-import type { FlowDatum, FlowDirection, LocationDatum, StayDatum } from '@/types/flow';
+import type {
+  FlowDatum,
+  FlowDirection,
+  LocationDatum,
+  StayDatum,
+  StayMeshDatum,
+} from '@/types/flow';
 import { filterFlows } from '@/utils/filterFlows';
 import { DEFAULT_BASEMAP_ID } from './basemaps';
 import ControlPanel from './ControlPanel';
@@ -13,6 +19,7 @@ export default function FlowMapApp() {
   const [locations, setLocations] = useState<LocationDatum[]>([]);
   const [flows, setFlows] = useState<FlowDatum[]>([]);
   const [stays, setStays] = useState<StayDatum[]>([]);
+  const [stayMesh, setStayMesh] = useState<StayMeshDatum[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -25,6 +32,7 @@ export default function FlowMapApp() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showFlows, setShowFlows] = useState(true);
   const [showStays, setShowStays] = useState(false);
+  const [showStayMesh, setShowStayMesh] = useState(false);
   const [animationEnabled, setAnimationEnabled] = useState(false);
   const [basemapId, setBasemapId] = useState(DEFAULT_BASEMAP_ID);
   // モバイル表示でのパネル開閉(PCでは常時表示)
@@ -38,10 +46,11 @@ export default function FlowMapApp() {
 
     (async () => {
       try {
-        const [loc, flo, sta] = await Promise.all([
+        const [loc, flo, sta, mesh] = await Promise.all([
           source.loadLocations(),
           source.loadFlows(),
           source.loadStays(),
+          source.loadStayMesh(),
         ]);
         if (cancelled) return;
 
@@ -68,7 +77,14 @@ export default function FlowMapApp() {
         setLocations(loc.rows);
         setFlows(validFlows);
         setStays(validStays);
-        setWarnings([...loc.warnings, ...flo.warnings, ...sta.warnings, ...refWarnings]);
+        setStayMesh(mesh.rows);
+        setWarnings([
+          ...loc.warnings,
+          ...flo.warnings,
+          ...sta.warnings,
+          ...mesh.warnings,
+          ...refWarnings,
+        ]);
 
         // 対象年の初期値はデータに含まれる最新の年
         const yearList = Array.from(new Set(validFlows.map((f) => f.time))).sort();
@@ -108,6 +124,11 @@ export default function FlowMapApp() {
     [stays, year],
   );
 
+  const visibleStayMesh = useMemo(
+    () => stayMesh.filter((m) => m.time === year),
+    [stayMesh, year],
+  );
+
   const handleReset = useCallback(() => {
     setYear(years[years.length - 1] ?? '');
     setMinCount(0);
@@ -116,6 +137,7 @@ export default function FlowMapApp() {
     setSelectedId(null);
     setShowFlows(true);
     setShowStays(false);
+    setShowStayMesh(false);
     setAnimationEnabled(false);
     setBasemapId(DEFAULT_BASEMAP_ID);
   }, [years]);
@@ -128,8 +150,10 @@ export default function FlowMapApp() {
             locations={locations}
             flows={visibleFlows}
             stays={visibleStays}
+            stayMesh={visibleStayMesh}
             showFlows={showFlows}
             showStays={showStays}
+            showStayMesh={showStayMesh}
             animationEnabled={animationEnabled}
             basemapId={basemapId}
             selectedId={selectedId}
@@ -176,6 +200,7 @@ export default function FlowMapApp() {
         maxCount={maxCount}
         visibleFlowCount={visibleFlows.length}
         staysAvailable={stays.length > 0}
+        stayMeshAvailable={stayMesh.length > 0}
         year={year}
         minCount={minCount}
         topN={topN}
@@ -183,9 +208,11 @@ export default function FlowMapApp() {
         selectedId={selectedId}
         showFlows={showFlows}
         showStays={showStays}
+        showStayMesh={showStayMesh}
         animationEnabled={animationEnabled}
         basemapId={basemapId}
         onBasemapChange={setBasemapId}
+        onShowStayMeshChange={setShowStayMesh}
         onYearChange={setYear}
         onMinCountChange={setMinCount}
         onTopNChange={setTopN}

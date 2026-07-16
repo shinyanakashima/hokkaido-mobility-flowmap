@@ -91,6 +91,23 @@ id,count,time
 01100,217654,2026
 ```
 
+### stay_mesh.csv(滞留メッシュ・任意)
+
+地域メッシュ(JIS X 0410)別の滞在人口です。1次(4桁)〜1km(8桁)・
+500m(9桁)のメッシュコードに対応し、滞在人口に応じた濃さで塗り分けます。
+ファイルが無い場合、滞留メッシュレイヤーは表示されません。
+
+```csv
+meshcode,count,time
+64412238,4685,2026
+```
+
+国土交通省「[全国の人流オープンデータ](https://www.geospatial.jp/ckan/dataset/mlit-1km-fromto)」
+(1kmメッシュ別滞在人口 monthly_mdp_mesh1km)を使う場合は、
+`mesh1kmid` 列 → `meshcode`、`population` 列 → `count`、対象年月 → `time`
+に対応付けて変換してください(`time` の値は flows.csv の `time` と揃えると
+対象年セレクタで連動します)。
+
 ### 読込時の検証
 
 - 緯度経度・地点IDが不正な行は警告して除外

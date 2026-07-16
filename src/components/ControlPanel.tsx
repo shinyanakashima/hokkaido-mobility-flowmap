@@ -12,6 +12,7 @@ interface Props {
   maxCount: number;
   visibleFlowCount: number;
   staysAvailable: boolean;
+  stayMeshAvailable: boolean;
   year: string;
   minCount: number;
   topN: number | null;
@@ -19,9 +20,11 @@ interface Props {
   selectedId: string | null;
   showFlows: boolean;
   showStays: boolean;
+  showStayMesh: boolean;
   animationEnabled: boolean;
   basemapId: string;
   onBasemapChange: (id: string) => void;
+  onShowStayMeshChange: (show: boolean) => void;
   onYearChange: (year: string) => void;
   onMinCountChange: (min: number) => void;
   onTopNChange: (topN: number | null) => void;
@@ -44,6 +47,7 @@ export default function ControlPanel(props: Props) {
     maxCount,
     visibleFlowCount,
     staysAvailable,
+    stayMeshAvailable,
     year,
     minCount,
     topN,
@@ -51,6 +55,7 @@ export default function ControlPanel(props: Props) {
     selectedId,
     showFlows,
     showStays,
+    showStayMesh,
     animationEnabled,
     basemapId,
   } = props;
@@ -195,6 +200,16 @@ export default function ControlPanel(props: Props) {
                 onChange={(e) => props.onShowStaysChange(e.target.checked)}
               />
               滞留(滞在人口)
+            </label>
+          )}
+          {stayMeshAvailable && (
+            <label>
+              <input
+                type="checkbox"
+                checked={showStayMesh}
+                onChange={(e) => props.onShowStayMeshChange(e.target.checked)}
+              />
+              滞留メッシュ(1km)
             </label>
           )}
           <label>

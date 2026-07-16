@@ -1,7 +1,14 @@
-import type { FlowDatum, LoadResult, LocationDatum, StayDatum } from '@/types/flow';
+import type {
+  FlowDatum,
+  LoadResult,
+  LocationDatum,
+  StayDatum,
+  StayMeshDatum,
+} from '@/types/flow';
 import { parseFlowsCsv } from './loadFlows';
 import { parseLocationsCsv } from './loadLocations';
 import { parseStaysCsv } from './loadStays';
+import { parseStayMeshCsv } from './loadStayMesh';
 import { withBasePath } from '@/utils/basePath';
 
 /**
@@ -16,6 +23,8 @@ export interface FlowDataSource {
   loadFlows(): Promise<LoadResult<FlowDatum>>;
   /** 滞留データ。ファイルが存在しない場合は空の結果を返してよい */
   loadStays(): Promise<LoadResult<StayDatum>>;
+  /** 滞留メッシュデータ。ファイルが存在しない場合は空の結果を返してよい */
+  loadStayMesh(): Promise<LoadResult<StayMeshDatum>>;
 }
 
 async function fetchText(url: string): Promise<string> {
@@ -46,5 +55,14 @@ export class StaticCsvDataSource implements FlowDataSource {
       return { rows: [], warnings: [] };
     }
     return parseStaysCsv(await res.text());
+  }
+
+  async loadStayMesh(): Promise<LoadResult<StayMeshDatum>> {
+    // 滞留メッシュも任意。無い場合はレイヤーを非表示にする
+    const res = await fetch(`${this.baseDir}/stay_mesh.csv`);
+    if (!res.ok) {
+      return { rows: [], warnings: [] };
+    }
+    return parseStayMeshCsv(await res.text());
   }
 }
