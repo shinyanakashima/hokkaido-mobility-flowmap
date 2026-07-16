@@ -10,6 +10,7 @@ import { Map as MapGL } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { FlowDatum, LocationDatum, StayDatum, StayMeshDatum } from '@/types/flow';
 import { meshToBounds } from '@/utils/meshCode';
+import { MESH_COLOR_GRADIENT, meshColor } from '@/utils/colorScale';
 import { getBasemap } from './basemaps';
 
 // 北海道全域が収まる初期ビュー
@@ -131,14 +132,14 @@ export default function FlowMapView(props: Props) {
           id: 'stay-mesh',
           data: meshCells,
           getPolygon: (d) => d.polygon,
-          // 滞在人口は裾の広い分布のため対数スケールで塗りの濃さを変える
+          // 滞在人口は裾の広い分布のため対数スケールで色分けする
           getFillColor: (d) => {
             const t = Math.log10(1 + d.count) / Math.log10(1 + meshMaxCount);
-            return [255, 94, 32, Math.round(25 + 195 * t)];
+            return [...meshColor(t), Math.round(90 + 130 * t)];
           },
           // ズーム時にセル境界が分かるよう薄い枠線を付ける
           stroked: true,
-          getLineColor: [255, 255, 255, 90],
+          getLineColor: basemap.dark ? [0, 0, 0, 70] : [255, 255, 255, 90],
           lineWidthMinPixels: 0.5,
           pickable: true,
           onHover: (info: PickingInfo<MeshCell>) => {
@@ -194,11 +195,13 @@ export default function FlowMapView(props: Props) {
           id: 'flowmap',
           data: { locations, flows },
           pickable: true,
-          // 衛星写真は暗い背景のためダーク配色に切り替える
-          darkMode: basemap.id === 'photo',
+          // 暗い背景(ダーク・衛星写真)ではダーク配色に切り替える
+          darkMode: basemap.dark,
           colorScheme: 'Teal',
           clusteringEnabled: false,
           locationTotalsEnabled: true,
+          // 弱いフローは色を沈めるのではなく透明にする(高密度データ対策)
+          fadeOpacityEnabled: true,
           flowLinesRenderingMode: animationEnabled ? 'animated-straight' : 'curved',
           getLocationId: (l) => l.id,
           getLocationLat: (l) => l.lat,
@@ -276,7 +279,7 @@ export default function FlowMapView(props: Props) {
     showStays,
     showStayMesh,
     animationEnabled,
-    basemap.id,
+    basemap.dark,
     selectedId,
     locationById,
     onSelectLocation,
@@ -307,6 +310,16 @@ export default function FlowMapView(props: Props) {
       {mapError && !mapLoaded && (
         <div className="no-token-notice">
           背景地図の読み込みに失敗しました(フロー表示は動作します)
+        </div>
+      )}
+      {showStayMesh && meshCells.length > 0 && meshMaxCount > 0 && (
+        <div className="mesh-legend">
+          <div className="mesh-legend-title">滞留人数(対数スケール)</div>
+          <div className="mesh-legend-bar" style={{ background: MESH_COLOR_GRADIENT }} />
+          <div className="mesh-legend-labels">
+            <span>少</span>
+            <span>{meshMaxCount.toLocaleString()}人</span>
+          </div>
         </div>
       )}
       {tooltip && (

@@ -121,6 +121,37 @@ body {
   pointer-events: none;
 }
 
+.mesh-legend {
+  position: absolute;
+  right: 12px;
+  bottom: 40px;
+  z-index: 10;
+  width: 190px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #b9c4cb;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  font-size: 11px;
+}
+
+.mesh-legend-title {
+  margin-bottom: 4px;
+  font-weight: bold;
+}
+
+.mesh-legend-bar {
+  height: 10px;
+  border-radius: 2px;
+}
+
+.mesh-legend-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  color: #5a6b76;
+}
+
 .data-warnings {
   position: absolute;
   bottom: 32px;

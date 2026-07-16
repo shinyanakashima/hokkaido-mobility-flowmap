@@ -25,6 +25,38 @@ export interface Basemap {
   id: string;
   label: string;
   style: StyleSpecification;
+  /** 暗い背景かどうか(フロー配色の切替に使う) */
+  dark: boolean;
+}
+
+/** 淡色地図を減光してダーク背景として使うスタイル */
+function gsiDarkStyle(): StyleSpecification {
+  return {
+    version: 8,
+    sources: {
+      pale: {
+        type: 'raster',
+        tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'],
+        tileSize: 256,
+        attribution: GSI_ATTRIBUTION,
+        maxzoom: 18,
+      },
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#0c1117' } },
+      {
+        id: 'pale-dark',
+        type: 'raster',
+        source: 'pale',
+        paint: {
+          // 淡色地図を減光・低彩度化して暗色ベースマップにする
+          'raster-brightness-max': 0.32,
+          'raster-saturation': -0.5,
+          'raster-contrast': 0.15,
+        },
+      },
+    ],
+  };
 }
 
 /** 切替可能なベースマップ一覧(すべて地理院タイル・APIキー不要) */
@@ -33,11 +65,19 @@ export const BASEMAPS: Basemap[] = [
     id: 'pale',
     label: '淡色地図(地理院)',
     style: gsiRasterStyle('pale', 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', 18),
+    dark: false,
+  },
+  {
+    id: 'dark',
+    label: 'ダーク(淡色地図を減光)',
+    style: gsiDarkStyle(),
+    dark: true,
   },
   {
     id: 'std',
     label: '標準地図(地理院)',
     style: gsiRasterStyle('std', 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', 18),
+    dark: false,
   },
   {
     id: 'photo',
@@ -47,6 +87,7 @@ export const BASEMAPS: Basemap[] = [
       'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',
       18,
     ),
+    dark: true,
   },
 ];
 
