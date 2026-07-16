@@ -25,6 +25,8 @@ export default function FlowMapApp() {
   const [showFlows, setShowFlows] = useState(true);
   const [showStays, setShowStays] = useState(false);
   const [animationEnabled, setAnimationEnabled] = useState(false);
+  // モバイル表示でのパネル開閉(PCでは常時表示)
+  const [panelOpen, setPanelOpen] = useState(false);
 
   useEffect(() => {
     // データソースはここで生成する。CSV以外(API等)へ切り替える場合は
@@ -153,8 +155,18 @@ export default function FlowMapApp() {
             </ul>
           </details>
         )}
+        <button
+          type="button"
+          className="panel-toggle"
+          onClick={() => setPanelOpen(true)}
+          aria-label="操作パネルを開く"
+        >
+          ☰ 設定
+        </button>
       </div>
       <ControlPanel
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
         locations={locations}
         years={years}
         maxCount={maxCount}

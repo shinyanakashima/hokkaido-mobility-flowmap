@@ -157,6 +157,19 @@ body {
   line-height: 1.4;
 }
 
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* モバイル専用のパネル開閉ボタン(PCでは非表示) */
+.panel-toggle,
+.panel-close {
+  display: none;
+}
+
 .panel-section {
   display: flex;
   flex-direction: column;
@@ -238,4 +251,72 @@ body {
 
 .panel-footer a {
   color: #2a6db0;
+}
+
+/* ---- モバイル(タブレット以下) ---- */
+
+@media (max-width: 768px) {
+  .sample-banner {
+    left: 10px;
+    right: 88px;
+    transform: none;
+    white-space: normal;
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+
+  .panel-toggle {
+    display: block;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 30;
+    padding: 8px 12px;
+    background: #fff;
+    border: 1px solid #b9c4cb;
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* パネルは右からスライドインするドロワーにする */
+  .control-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: min(85vw, 320px);
+    z-index: 40;
+    border-left: 1px solid #d5dde2;
+    box-shadow: -2px 0 12px rgba(0, 0, 0, 0.2);
+    transform: translateX(105%);
+    transition: transform 0.25s ease;
+  }
+
+  .control-panel.open {
+    transform: translateX(0);
+  }
+
+  .panel-close {
+    display: block;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border: 1px solid #b9c4cb;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .data-warnings {
+    max-width: calc(100% - 24px);
+  }
+
+  .no-token-notice {
+    width: calc(100% - 24px);
+    text-align: center;
+  }
 }

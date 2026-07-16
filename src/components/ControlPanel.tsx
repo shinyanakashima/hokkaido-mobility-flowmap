@@ -3,6 +3,9 @@
 import type { FlowDirection, LocationDatum } from '@/types/flow';
 
 interface Props {
+  /** モバイル表示でのパネル開閉状態(PCでは常時表示) */
+  open: boolean;
+  onClose: () => void;
   locations: LocationDatum[];
   years: string[];
   maxCount: number;
@@ -32,6 +35,7 @@ const TOP_N_OPTIONS = [10, 20, 50, 100];
 /** 画面右側の操作パネル */
 export default function ControlPanel(props: Props) {
   const {
+    open,
     locations,
     years,
     maxCount,
@@ -50,8 +54,18 @@ export default function ControlPanel(props: Props) {
   const sortedLocations = [...locations].sort((a, b) => a.id.localeCompare(b.id));
 
   return (
-    <aside className="control-panel">
-      <h1>北海道 人流可視化デモ</h1>
+    <aside className={`control-panel${open ? ' open' : ''}`}>
+      <div className="panel-header">
+        <h1>北海道 人流可視化デモ</h1>
+        <button
+          type="button"
+          className="panel-close"
+          onClick={props.onClose}
+          aria-label="操作パネルを閉じる"
+        >
+          ×
+        </button>
+      </div>
 
       <div className="panel-section">
         <label htmlFor="year-select">対象年</label>
