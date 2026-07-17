@@ -17,12 +17,12 @@ const DATASETS = [
   { id: 'census2020', dir: 'public/data/census2020' },
 ];
 
-// 単純なCSV(クォートなし前提)をオブジェクト配列にする
+// 単純なCSV(クォートなし前提)をオブジェクト配列にする。CRLFにも対応
 function readCsv(path) {
-  const lines = readFileSync(path, 'utf-8').trim().split('\n');
-  const header = lines[0].split(',');
+  const lines = readFileSync(path, 'utf-8').trim().split(/\r?\n/);
+  const header = lines[0].split(',').map((h) => h.trim());
   return lines.slice(1).map((line) => {
-    const cells = line.split(',');
+    const cells = line.split(',').map((c) => c.trim());
     return Object.fromEntries(header.map((h, i) => [h, cells[i]]));
   });
 }
